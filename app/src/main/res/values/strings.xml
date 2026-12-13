@@ -15,10 +15,18 @@
 
     <string name="section_browsers">Browsers</string>
     <string name="browser1">Browser 1 · sign-ins &amp; your picks</string>
-    <string name="browser1_desc">Login, OAuth, verify and confirm links, plus anything in “Always Browser 1”.</string>
+    <string name="browser1_desc">Login, OAuth, verify and confirm links, plus apps and rules you send here.</string>
     <string name="browser2">Browser 2 · everything else</string>
     <string name="browser2_desc">Every other link.</string>
 
+    <string name="section_apps">Apps</string>
+    <string name="apps_desc">Every link opened from an app here goes to its browser, sign-ins included. This beats rules and smart routing. Links opened inside an app’s own built-in browser never reach Wyelink, and when Android doesn’t say which app a link came from, the usual routing applies. Turn on Recent links to see which app Wyelink saw.</string>
+    <string name="add_app">Add app</string>
+    <string name="apps_empty">No apps yet.</string>
+    <string name="pick_app">Pick an app</string>
+    <string name="pick_browser">Open links from %1$s in</string>
+    <string name="app_target">Browser %1$d · %2$s</string>
+    <string name="remove">Remove</string>
     <string name="section_smart">Smart routing</string>
     <string name="smart">Detect sign-in &amp; confirmation links</string>
     <string name="smart_desc">Scores each link: sign-in providers (Google, Microsoft, Apple, Okta, Auth0…), login, OAuth, verify and confirm pages, magic-link and reset tokens. Sees through Outlook Safe Links, Proofpoint, Google and Facebook redirects. Works offline.</string>

@@ -15,6 +15,8 @@ final class Prefs {
     static final String HISTORY = "history";
     static final String RULES_1 = "rules1";
     static final String RULES_2 = "rules2";
+    /** Per-app browsers: "package=1" / "package=2" lines, see {@link Router#appTarget}. */
+    static final String APPS = "apps";
     static final String RECENT = "recent";
 
     private static final int RECENT_MAX = 15;
@@ -35,6 +37,7 @@ final class Prefs {
         c.customTabsAsAuth = p.getBoolean(CUSTOM_TABS, false);
         c.rules1 = p.getString(RULES_1, "");
         c.rules2 = p.getString(RULES_2, "");
+        c.apps = p.getString(APPS, "");
         return c;
     }
 

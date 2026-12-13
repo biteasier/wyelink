@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -123,13 +124,46 @@ public class RouterActivity extends Activity {
         }
     }
 
+    /**
+     * The app the link came from, or null when Android doesn't say. In order of trust:
+     * <ol>
+     * <li>Android 14+: the sender opted to share its identity, which the system vouches for.</li>
+     * <li>The package Android itself recorded as the launcher. Referrer extras are set aside
+     *     first, because the sender can put anything in them.</li>
+     * <li>A referrer the sender put in the intent: link forwarders use it to name the original app.</li>
+     * </ol>
+     * Links tapped inside an app's own built-in browser (Facebook, Instagram, TikTok...) never
+     * reach Wyelink at all.
+     */
     private String sourcePackage() {
-        Uri ref = getReferrer();
-        if (ref != null && "android-app".equals(ref.getScheme())) {
-            String host = ref.getHost();
-            if (host != null && !host.equals(getPackageName())) return host;
+        if (Build.VERSION.SDK_INT >= 34) {
+            String shared = getLaunchedFromPackage();
+            if (usableSource(shared)) return shared;
         }
-        return null;
+        Intent original = getIntent();
+        String system;
+        try {
+            setIntent(new Intent());
+            system = packageOf(getReferrer());
+        } finally {
+            setIntent(original);
+        }
+        if (usableSource(system)) return system;
+        String claimed;
+        try {
+            claimed = packageOf(getReferrer());
+        } catch (RuntimeException e) {
+            claimed = null; // a malformed referrer extra
+        }
+        return usableSource(claimed) ? claimed : null;
+    }
+
+    private boolean usableSource(String pkg) {
+        return pkg != null && !pkg.isEmpty() && !pkg.equals(getPackageName()) && !pkg.equals("android");
+    }
+
+    private static String packageOf(Uri ref) {
+        return ref != null && "android-app".equals(ref.getScheme()) ? ref.getHost() : null;
     }
 
     private String label(String pkg) {

@@ -37,6 +37,7 @@ A *wye* is a Y-shaped railway junction where one track splits into two. Same ide
 - **Smart sign-in detection.** Scores every link: identity providers, `login.*`/`sso.*` hosts, `/login`, `/oauth2/authorize`, `/saml`, `/verify-email`, `/magic-link` paths, `redirect_uri`, `code_challenge`, `oobCode`, `*_token` parameters. Vendor marketing pages (`okta.com`, `auth0.com/blog`) and docs about authentication stay in Browser 2.
 - **Sees through redirect wrappers, offline.** Outlook Safe Links, Proofpoint URL Defense, Google `/url?q=`, Facebook, Instagram, Threads, Messenger, LinkedIn, YouTube, Slack, Steam and VK redirects, Amazon SES and Postmark click tracking.
 - **Works with in-app sign-in tabs.** Wyelink offers a pass-through Custom Tabs service, so apps that use AppAuth-style sign-in libraries pick it, and their login tab opens in Browser 1. Android's new **Auth Tab** gets its result passed straight back to the app.
+- **Per-app browsers.** Add an app and pick Browser 1 or 2, and every link opened from that app goes there, for example WhatsApp → Browser 1, Slack → Browser 2.
 - **Your own rules** beat detection: domains, paths, the app a link came from, text, regular expressions.
 - **Try a link**: paste any URL to see which browser it goes to and why.
 - **Share-sheet fallback**: share a page to "Open in Browser 1" or "Open in Browser 2" when you want it in the other one.
@@ -71,14 +72,15 @@ Now only those sites reach Browser 1, and every unknown link opens in Browser 2.
 
 The first match wins:
 
-1. **Always Browser 1** rules
-2. **Always Browser 2** rules
-3. An app's **Auth Tab** sign-in → Browser 1
-4. *(optional)* any in-app browser tab (Custom Tab) → Browser 1
-5. **Sign-in score** of 3 or more → Browser 1
-6. Everything else → Browser 2
+1. **Apps** you gave a browser (when Android says which app the link came from)
+2. **Always Browser 1** rules
+3. **Always Browser 2** rules
+4. An app's **Auth Tab** sign-in → Browser 1
+5. *(optional)* any in-app browser tab (Custom Tab) → Browser 1
+6. **Sign-in score** of 3 or more → Browser 1
+7. Everything else → Browser 2
 
-Wrapped links are unwrapped before steps 1–5, so your rules and the score apply to the real destination. The link you tapped is still the one that opens.
+Wrapped links are unwrapped before steps 2–6, so your rules and the score apply to the real destination. The link you tapped is still the one that opens.
 
 <details>
 <summary><b>What adds up to a sign-in?</b></summary>
@@ -115,7 +117,8 @@ re:^https://.*\.gov/  regular expression
 - Backups are off: no Google cloud backup and no phone-to-phone transfer.
 - **Recent links** is off by default. When on, it keeps the last 15 links as `scheme://host/path` only. The part after `?` is never stored, and long token-like path parts are hidden.
 - Links are forwarded as a fresh intent. The caller's component, selector, ClipData and URI-permission grants are dropped.
-- `app:` rules rely on the referrer Android reports, which the sending app can set itself. Don't treat them as a security boundary.
+- **Apps** and `app:` rules rely on which app Android says opened the link. Wyelink prefers what Android itself recorded over a referrer the sending app writes into the link, but a sending app can still name another app. Don't treat them as a security boundary.
+- To list your apps for **Apps**, Wyelink declares that it looks at home-screen apps (a `<queries>` entry, not a permission).
 
 See [SECURITY.md](SECURITY.md) to report a problem privately.
 
@@ -123,6 +126,8 @@ See [SECURITY.md](SECURITY.md) to report a problem privately.
 
 These come from Android and other apps, not from Wyelink:
 
+- **Apps with their own built-in browser** (Facebook, Instagram, Messenger, TikTok, Snapchat, LinkedIn, and Telegram or X when their in-app browser is on) open most links themselves, so those links never reach Wyelink and an **Apps** entry can't catch them. Turn the in-app browser off in that app where it has the setting.
+- When Android doesn't report the app a link came from, the link takes the usual route (rules, then detection). Turn on **Recent links** to see which app Wyelink saw for each link.
 - **Verified App Links** (for example, YouTube links when the YouTube app is installed) open the app directly. Android never asks the default browser about them.
 - Microsoft's sign-in library (MSAL) only uses browsers on its built-in safe list, and a few apps always open Chrome. Those links never reach Wyelink.
 - Native sign-ins (Google one-tap, passkeys, Credential Manager) don't use a browser at all.
@@ -164,7 +169,7 @@ app/src/main/java/app/wyelink/
   RouterActivity.java                invisible "browser" that forwards each link
   ShareToBrowser1/2Activity.java     share-sheet "Open in Browser 1/2"
   CustomTabsPassThroughService.java  lets AppAuth-style sign-ins choose Wyelink
-  MainActivity.java                  settings screen
+  MainActivity.java                  settings screen, including the Apps picker
   Prefs.java                         settings storage
 app/src/main/aidl/…/ICustomTabsService.aidl   Custom Tabs contract (AndroidX, Apache 2.0)
 app/src/test/java/app/wyelink/

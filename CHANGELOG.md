@@ -2,6 +2,15 @@
 
 All notable changes to Wyelink. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - Unreleased
+
+### Added
+- **Apps.** Add an app from your home screen and pick Browser 1 or Browser 2. Every link opened from that app then goes to that browser, sign-ins included. This comes before rules and smart detection. Tap an app to change its browser or remove it.
+
+### Changed
+- Wyelink now works out the source app from what Android itself recorded (or the identity an Android 14+ app chose to share) before it falls back to a referrer the sending app wrote into the link. This makes `app:` rules harder to fool.
+- The app declares that it lists home-screen apps, so the Apps picker works on Android 11+. Still no permissions.
+
 ## [1.1.1] - 2026-11-06
 
 ### Security
@@ -35,6 +44,7 @@ First public release.
 
 Initial private build: two-browser routing, rules (`domain`, `app:`, `has:`, `re:`), keyword sign-in detection, "Try a link" preview, adaptive and themed icon.
 
+[1.2.0]: https://github.com/biteasier/wyelink/blob/main/CHANGELOG.md
 [1.1.1]: https://github.com/biteasier/wyelink/releases/tag/v1.1.1
 [1.1.0]: https://github.com/biteasier/wyelink/releases/tag/v1.1.0
 [1.0.0]: https://github.com/biteasier/wyelink/blob/main/CHANGELOG.md#100---2026-10-25

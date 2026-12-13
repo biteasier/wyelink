@@ -5,6 +5,7 @@ import java.net.URLDecoder;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -14,8 +15,8 @@ import java.util.regex.PatternSyntaxException;
 /**
  * Decides which browser a link goes to. Pure Java (no Android APIs) so it can be unit tested on the JVM.
  *
- * Order: Browser 1 rules, Browser 2 rules, Auth Tab launch, in-app Custom Tab (optional),
- * sign-in score, then Browser 2. Rules and scoring look at the real destination of known
+ * Order: the source app's own browser (per-app list), Browser 1 rules, Browser 2 rules, Auth Tab
+ * launch, in-app Custom Tab (optional), sign-in score, then Browser 2. Rules and scoring look at the real destination of known
  * redirect wrappers (Safe Links, Google, Facebook, ...), unwrapped offline.
  */
 final class Router {
@@ -32,6 +33,8 @@ final class Router {
         boolean customTabsAsAuth = false;
         String rules1 = "";
         String rules2 = "";
+        /** Per-app browsers, one "package=1" or "package=2" per line. See {@link #appTarget}. */
+        String apps = "";
     }
 
     static final class Decision {
@@ -127,6 +130,10 @@ final class Router {
         Url u = innerRaw.equals(outer.raw) ? outer : Url.parse(innerRaw);
         String via = u == outer ? "" : " (inside " + outer.host + ")";
 
+        // An app the user assigned to a browser sends every link there, sign-ins included.
+        int app = appTarget(c.apps, sourcePkg);
+        if (app != 0) return new Decision(app, "app: " + sourcePkg);
+
         String hit = firstMatch(c.rules1, u, outer, sourcePkg);
         if (hit != null) return new Decision(BROWSER_1, "rule: " + hit + via);
         hit = firstMatch(c.rules2, u, outer, sourcePkg);
@@ -164,6 +171,47 @@ final class Router {
             if (parts[i].length() >= 16 && parts[i].matches(".*\\d.*")) parts[i] = "…";
         }
         return String.join("/", parts);
+    }
+
+    // ---- per-app browsers ----
+
+    /** Browser assigned to {@code pkg} in a per-app list, or 0 when the app isn't listed or is unknown. */
+    static int appTarget(String apps, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return 0;
+        for (Map.Entry<String, Integer> e : parseApps(apps).entrySet()) {
+            if (e.getKey().equalsIgnoreCase(pkg)) return e.getValue();
+        }
+        return 0;
+    }
+
+    /** "package=1" lines to an ordered map. Bad lines are skipped. */
+    static Map<String, Integer> parseApps(String apps) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        if (apps == null) return m;
+        for (String line : apps.split("\n")) {
+            int eq = line.lastIndexOf('=');
+            if (eq <= 0) continue;
+            String pkg = line.substring(0, eq).trim();
+            String t = line.substring(eq + 1).trim();
+            if (pkg.isEmpty()) continue;
+            if (t.equals("1")) m.put(pkg, BROWSER_1);
+            else if (t.equals("2")) m.put(pkg, BROWSER_2);
+        }
+        return m;
+    }
+
+    /** Sets (target 1 or 2) or removes (target 0) one app in a per-app list and returns the new list. */
+    static String putApp(String apps, String pkg, int target) {
+        Map<String, Integer> m = parseApps(apps);
+        String key = pkg.trim();
+        m.keySet().removeIf(k -> k.equalsIgnoreCase(key));
+        if (!key.isEmpty() && (target == BROWSER_1 || target == BROWSER_2)) m.put(key, target);
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, Integer> e : m.entrySet()) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+        }
+        return sb.toString();
     }
 
     // ---- user rules ----

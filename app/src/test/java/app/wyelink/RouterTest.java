@@ -93,6 +93,36 @@ public class RouterTest {
     }
 
     @Test
+    public void perAppBrowserBeatsRulesAndDetection() {
+        Router.Config c = new Router.Config();
+        c.apps = "com.whatsapp=1\ncom.Slack=2";
+        // Every link from WhatsApp goes to Browser 1, ordinary or not.
+        assertEquals(1, Router.decide(c, "https://youtube.com/x", "com.whatsapp", false).target);
+        // Slack is in Browser 2 even for a sign-in, a matching Browser 1 rule, or an Auth Tab.
+        c.rules1 = "github.com";
+        assertEquals(2, Router.decide(c, "https://github.com/login/oauth/authorize?client_id=a", "com.slack", false).target);
+        assertEquals(2, Router.decide(c, "https://example.com/", "com.slack", true, true).target);
+        assertEquals("app: com.slack", Router.decide(c, "https://example.com/", "com.slack", false).reason);
+        // Unknown or unlisted source: the usual routing.
+        assertEquals(1, Router.decide(c, "https://github.com/", null, false).target);
+        assertEquals(2, Router.decide(c, "https://youtube.com/x", "com.telegram", false).target);
+    }
+
+    @Test
+    public void perAppListEdits() {
+        String apps = Router.putApp("", "com.a", 1);
+        apps = Router.putApp(apps, "com.b", 2);
+        assertEquals("com.a=1\ncom.b=2", apps);
+        apps = Router.putApp(apps, "COM.A", 2);
+        assertEquals(2, Router.appTarget(apps, "com.a"));
+        assertEquals(2, Router.parseApps(apps).size());
+        apps = Router.putApp(apps, "com.b", 0);
+        assertEquals("COM.A=2", apps);
+        assertEquals(0, Router.appTarget("junk\n=1\ncom.x=7", "com.x"));
+        assertEquals(0, Router.appTarget(apps, null));
+    }
+
+    @Test
     public void customTabsOptIn() {
         Router.Config c = new Router.Config();
         assertEquals(2, Router.decide(c, "https://youtube.com", "com.x", true).target);
