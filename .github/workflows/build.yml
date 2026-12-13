@@ -11,6 +11,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write # only for the draft "Latest main build" below
     steps:
       - uses: actions/checkout@v4
 
@@ -31,3 +33,19 @@ jobs:
           name: wyelink-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      # A draft release is visible only to people with write access to this repo, so the newest
+      # main build can be downloaded without making a public release. CI builds use a temporary
+      # debug key, so they can't update an install signed with the release key: uninstall first.
+      - name: Update the private draft "Latest main build"
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="Wyelink-main-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft and .name == "Latest main build") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          gh release create main-build --draft --title "Latest main build" --target "$GITHUB_SHA" \
+            --notes "Debug-signed build of ${GITHUB_SHA::7}. Not a release." "$apk"
